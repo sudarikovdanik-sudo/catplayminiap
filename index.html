@@ -1,0 +1,2951 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>CatPlay</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  background: #0E121B;
+  color: #E8ECF4;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  font-size: 14px;
+}
+:root {
+  --bg: #0E121B;
+  --card: #161C2A;
+  --card2: #1D2436;
+  --border: #262E42;
+  --accent1: #6366F1;
+  --accent2: #8B5CF6;
+  --text: #E8ECF4;
+  --muted: #8B93A7;
+  --green: #10B981;
+  --red: #EF4444;
+  --gold: #F59E0B;
+  --cyan: #22D3EE;
+}
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* HEADER */
+.header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  min-height: 48px;
+}
+.header .brand {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: 0.2px;
+  color: #fff;
+}
+.header .brand svg { width: 20px; height: 20px; color: var(--cyan); filter: drop-shadow(0 0 4px var(--cyan)); }
+.header .online {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  color: var(--muted);
+  margin-left: 2px;
+}
+.header .online .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 6px var(--green);
+  animation: pulseDot 1.6s infinite;
+}
+@keyframes pulseDot { 50% { opacity: 0.4; } }
+.header .spacer { flex: 1; }
+.balance {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  padding: 5px 8px;
+  border-radius: 10px;
+  font-weight: 800;
+  font-size: 12px;
+  color: #fff;
+}
+.balance svg { width: 14px; height: 14px; color: var(--cyan); }
+.btn-bonus {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: linear-gradient(135deg, var(--accent1), var(--accent2));
+  border: none;
+  color: #fff;
+  padding: 6px 9px;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 11px;
+  cursor: pointer;
+}
+.btn-bonus svg { width: 14px; height: 14px; }
+.avatar {
+  width: 30px; height: 30px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent1), var(--accent2));
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 12px;
+  overflow: hidden;
+  border: 1.5px solid var(--accent2);
+  flex-shrink: 0;
+  color: #fff;
+}
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+/* TAB CONTENT */
+.tab-content {
+  display: none;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+}
+.tab-content.active { display: flex; }
+
+/* GAME TABS */
+.game-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 6px 8px;
+  background: var(--bg);
+  overflow-x: auto;
+  flex-shrink: 0;
+  -webkit-overflow-scrolling: touch;
+}
+.game-tabs::-webkit-scrollbar { display: none; }
+.game-tab {
+  flex: 1;
+  padding: 8px 6px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s;
+  text-align: center;
+  min-width: 0;
+}
+.game-tab.active {
+  background: linear-gradient(135deg, rgba(99,102,241,0.28), rgba(139,92,246,0.28));
+  border-color: var(--accent2);
+  color: #fff;
+}
+
+/* CANVAS */
+.canvas-wrap {
+  position: relative;
+  width: 100%;
+  height: 55vh;
+  flex-shrink: 0;
+  overflow: hidden;
+  background: #0A0E16;
+}
+canvas#gameCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* CONTROLS */
+.controls {
+  padding: 8px 10px 10px;
+  background: var(--card);
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.bet-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+  align-items: stretch;
+}
+.bet-btn {
+  flex: 0 0 auto;
+  padding: 10px 12px;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  min-width: 44px;
+}
+.bet-btn:active { background: var(--border); }
+.bet-input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 8px;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  font-weight: 800;
+  font-size: 14px;
+  text-align: center;
+  outline: none;
+}
+.action-btn {
+  width: 100%;
+  padding: 14px;
+  background: linear-gradient(135deg, var(--accent1), var(--accent2));
+  border: none;
+  border-radius: 12px;
+  color: #fff;
+  font-weight: 800;
+  font-size: 15px;
+  cursor: pointer;
+  letter-spacing: 0.3px;
+  transition: transform 0.1s, opacity 0.2s;
+}
+.action-btn:active { transform: scale(0.985); }
+.action-btn:disabled { opacity: 0.5; }
+.action-btn.cashout { background: linear-gradient(135deg, #10B981, #059669); }
+.action-btn.danger { background: linear-gradient(135deg, #EF4444, #DC2626); }
+
+/* DIFFICULTY */
+.diff-row {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.diff-btn {
+  flex: 1;
+  padding: 7px 4px;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.diff-btn.active {
+  background: linear-gradient(135deg, rgba(99,102,241,0.3), rgba(139,92,246,0.3));
+  border-color: var(--accent2);
+  color: #fff;
+}
+
+/* BOTTOM NAV */
+.bottom-nav {
+  display: flex;
+  background: var(--card);
+  border-top: 1px solid var(--border);
+  padding: 4px 0 6px;
+  flex-shrink: 0;
+}
+.nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 2px;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+.nav-item.active { color: var(--accent2); }
+.nav-item svg { width: 22px; height: 22px; }
+
+/* SECTION */
+.section {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  padding-bottom: 24px;
+}
+.section h2 {
+  font-size: 16px;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.section h2 svg { width: 18px; height: 18px; color: var(--accent2); }
+
+/* CASES */
+.case-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.case-icon {
+  width: 56px; height: 56px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(99,102,241,0.25), rgba(139,92,246,0.25));
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+}
+.case-icon svg { width: 30px; height: 30px; color: var(--accent2); }
+.case-info { flex: 1; min-width: 0; }
+.case-info h4 { font-size: 14px; margin-bottom: 3px; }
+.case-info p { font-size: 11px; color: var(--muted); }
+.case-btn {
+  padding: 8px 12px;
+  background: linear-gradient(135deg, var(--accent1), var(--accent2));
+  border: none;
+  border-radius: 8px;
+  color: #fff;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.case-btn:disabled {
+  background: var(--card2);
+  color: var(--muted);
+  cursor: default;
+}
+
+/* ROULETTE OVERLAY */
+.roulette-wrap {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.88);
+  z-index: 100;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.roulette-wrap.show { display: flex; }
+.roulette-title {
+  color: #fff;
+  font-size: 18px;
+  font-weight: 800;
+  margin-bottom: 16px;
+}
+.roulette-viewport {
+  width: 100%;
+  max-width: 420px;
+  height: 90px;
+  overflow: hidden;
+  position: relative;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.roulette-strip {
+  display: flex;
+  height: 100%;
+  align-items: stretch;
+  transition: transform 4.2s cubic-bezier(0.15, 0.9, 0.35, 1);
+  will-change: transform;
+}
+.roulette-item {
+  width: 100px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-weight: 800;
+  font-size: 16px;
+  border-right: 1px solid var(--border);
+  color: #fff;
+}
+.roulette-item small { font-size: 9px; opacity: 0.7; font-weight: 600; margin-top: 2px; }
+.roulette-center {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--accent2);
+  box-shadow: 0 0 10px var(--accent2);
+  transform: translateX(-1px);
+}
+.roulette-result {
+  margin-top: 18px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  text-align: center;
+}
+
+/* EARNINGS */
+.task-item {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.task-icon {
+  width: 40px; height: 40px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(99,102,241,0.2), rgba(139,92,246,0.2));
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.task-icon svg { width: 22px; height: 22px; color: var(--accent2); }
+.task-info { flex: 1; min-width: 0; }
+.task-info h4 { font-size: 13px; margin-bottom: 2px; }
+.task-info .progress { font-size: 11px; color: var(--muted); }
+.task-reward {
+  background: rgba(34,211,238,0.15);
+  color: var(--cyan);
+  padding: 6px 9px;
+  border-radius: 8px;
+  font-weight: 800;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.task-btn {
+  padding: 7px 11px;
+  background: linear-gradient(135deg, var(--accent1), var(--accent2));
+  border: none;
+  border-radius: 8px;
+  color: #fff;
+  font-weight: 700;
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.task-btn:disabled {
+  background: var(--card2);
+  color: var(--muted);
+  cursor: default;
+}
+
+/* BONUSES */
+.bonus-hero {
+  background: linear-gradient(135deg, rgba(99,102,241,0.22), rgba(139,92,246,0.22));
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px;
+  margin-bottom: 12px;
+  text-align: center;
+}
+.bonus-hero h3 { font-size: 15px; margin-bottom: 4px; }
+.bonus-hero p { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+.bonus-hero .faucet-amount {
+  font-size: 28px;
+  font-weight: 900;
+  color: var(--cyan);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.bonus-hero .faucet-amount svg { width: 26px; height: 26px; }
+.bonus-hero .faucet-btn {
+  padding: 12px 20px;
+  background: linear-gradient(135deg, var(--accent1), var(--accent2));
+  border: none;
+  border-radius: 10px;
+  color: #fff;
+  font-weight: 800;
+  font-size: 14px;
+  cursor: pointer;
+  width: 100%;
+}
+.bonus-hero .faucet-btn:disabled {
+  background: var(--card2);
+  color: var(--muted);
+  cursor: default;
+}
+.referral-input {
+  width: 100%;
+  padding: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 12px;
+  margin-top: 8px;
+  word-break: break-all;
+  text-align: center;
+  font-family: monospace;
+  cursor: pointer;
+}
+.copy-hint {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 6px;
+  text-align: center;
+}
+
+/* TOAST */
+.toast {
+  position: fixed;
+  bottom: 90px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--card);
+  border: 1px solid var(--border);
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  z-index: 200;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.3s;
+  color: #fff;
+  white-space: nowrap;
+}
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* CRASH INFO */
+.crash-info {
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+  padding: 4px 0 6px;
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+}
+.crash-players {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 0 0 4px;
+  -webkit-overflow-scrolling: touch;
+}
+.crash-players::-webkit-scrollbar { display: none; }
+.crash-player {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--card2);
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 10px;
+  flex-shrink: 0;
+}
+.crash-player .av {
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent1), var(--accent2));
+}
+.crash-player .mult { color: var(--green); font-weight: 800; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header class="header">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+        <path d="M6 3h12l4 6-10 12L2 9z"/>
+        <path d="M2 9h20M12 3v18"/>
+      </svg>
+      CatPlay
+    </div>
+    <div class="online">
+      <div class="dot"></div>
+      <span id="onlineCount">1472</span>
+    </div>
+    <div class="spacer"></div>
+    <div class="balance">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+        <path d="M6 3h12l4 6-10 12L2 9z"/>
+        <path d="M2 9h20M12 3v18"/>
+      </svg>
+      <span id="gemsBalance">100</span>
+    </div>
+    <button class="btn-bonus" id="headerBonusBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="8" width="18" height="13" rx="2"/>
+        <path d="M3 12h18M12 8v13M8 8a2 2 0 1 1 0-4c1.5 0 2.5 1 4 4M16 8a2 2 0 1 0 0-4c-1.5 0-2.5 1-4 4"/>
+      </svg>
+      Бонусы
+    </button>
+    <div class="avatar" id="userAvatar">C</div>
+  </header>
+
+  <!-- GAMES TAB -->
+  <div class="tab-content active" id="tabGames">
+    <div class="game-tabs">
+      <button class="game-tab active" data-game="water">Посадка на воду</button>
+      <button class="game-tab" data-game="rocket">Кот-ракета</button>
+      <button class="game-tab" data-game="road">Переход дороги</button>
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas id="gameCanvas"></canvas>
+    </div>
+
+    <div class="controls" id="controls">
+      <div id="diffRow" class="diff-row" style="display:none">
+        <button class="diff-btn" data-diff="0">Легкая</button>
+        <button class="diff-btn active" data-diff="1">Средняя</button>
+        <button class="diff-btn" data-diff="2">Тяжелая</button>
+        <button class="diff-btn" data-diff="3">Хардкор</button>
+      </div>
+      <div class="bet-row" id="betRow">
+        <button class="bet-btn" id="halfBtn">1/2</button>
+        <input class="bet-input" id="betInput" type="number" value="10" min="1" />
+        <button class="bet-btn" id="doubleBtn">2x</button>
+      </div>
+      <button class="action-btn" id="actionBtn">Запустить</button>
+    </div>
+  </div>
+
+  <!-- CASES TAB -->
+  <div class="tab-content" id="tabCases">
+    <div class="section">
+      <h2>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+          <path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>
+        </svg>
+        Бесплатные кейсы
+      </h2>
+
+      <div class="case-card" data-case="daily">
+        <div class="case-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+            <rect x="3" y="8" width="18" height="13" rx="2"/>
+            <path d="M3 12h18M12 8v13"/>
+          </svg>
+        </div>
+        <div class="case-info">
+          <h4>Кейс дня</h4>
+          <p id="timer-daily">Готов к открытию</p>
+        </div>
+        <button class="case-btn" data-open="daily">Открыть</button>
+      </div>
+
+      <div class="case-card" data-case="space">
+        <div class="case-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>
+          </svg>
+        </div>
+        <div class="case-info">
+          <h4>Космический кейс</h4>
+          <p id="timer-space">Готов к открытию</p>
+        </div>
+        <button class="case-btn" data-open="space">Открыть</button>
+      </div>
+
+      <div class="case-card" data-case="cat">
+        <div class="case-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+            <path d="M4 10l2-6 4 3h4l4-3 2 6v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>
+            <circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/>
+          </svg>
+        </div>
+        <div class="case-info">
+          <h4>Тайник кота</h4>
+          <p id="timer-cat">Готов к открытию</p>
+        </div>
+        <button class="case-btn" data-open="cat">Открыть</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EARNINGS TAB -->
+  <div class="tab-content" id="tabEarnings">
+    <div class="section">
+      <h2>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="8" cy="8" r="5"/><path d="M18 9a5 5 0 1 1-5 5"/>
+        </svg>
+        Задания
+      </h2>
+
+      <div class="task-item">
+        <div class="task-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="16" rx="2"/>
+            <path d="M8 2v4M16 2v4M3 10h18M8 15h3"/>
+          </svg>
+        </div>
+        <div class="task-info">
+          <h4>Ежедневный вход</h4>
+          <p class="progress" id="task-login-progress">Забери награду</p>
+        </div>
+        <button class="task-btn" id="claimLogin">25 GEMS</button>
+      </div>
+
+      <div class="task-item">
+        <div class="task-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+          </svg>
+        </div>
+        <div class="task-info">
+          <h4>Сыграть 10 раундов</h4>
+          <p class="progress" id="task-rounds-progress">0 / 10</p>
+        </div>
+        <button class="task-btn" id="claimRounds">50 GEMS</button>
+      </div>
+
+      <div class="task-item">
+        <div class="task-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>
+          </svg>
+        </div>
+        <div class="task-info">
+          <h4>Открыть 3 кейса</h4>
+          <p class="progress" id="task-cases-progress">0 / 3</p>
+        </div>
+        <button class="task-btn" id="claimCases">100 GEMS</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BONUSES TAB -->
+  <div class="tab-content" id="tabBonuses">
+    <div class="section">
+      <h2>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="8" width="18" height="13" rx="2"/>
+          <path d="M3 12h18M12 8v13M8 8a2 2 0 1 1 0-4c1.5 0 2.5 1 4 4M16 8a2 2 0 1 0 0-4c-1.5 0-2.5 1-4 4"/>
+        </svg>
+        Бонусы
+      </h2>
+
+      <div class="bonus-hero">
+        <h3>Кран бесплатных монет</h3>
+        <p>Доступно при балансе ниже 100 GEMS</p>
+        <div class="faucet-amount">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M12 3v18"/>
+          </svg>
+          +50
+        </div>
+        <button class="faucet-btn" id="faucetBtn">Забрать бонус</button>
+      </div>
+
+      <div class="bonus-hero">
+        <h3>Реферальная ссылка</h3>
+        <p>Получай 10 процентов с каждого друга</p>
+        <input class="referral-input" id="refLink" readonly value="https://t.me/CatPlayBot?start=ref" />
+        <div class="copy-hint" id="copyHint">Нажми, чтобы скопировать</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <div class="nav-item active" data-tab="games">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M6 12h4M8 10v4M15 13h.01M18 11h.01"/>
+        <path d="M17 5H7a4 4 0 0 0-4 4v6a3 3 0 0 0 3 3h1.5l2-2h5l2 2H18a3 3 0 0 0 3-3V9a4 4 0 0 0-4-4z"/>
+      </svg>
+      Игры
+    </div>
+    <div class="nav-item" data-tab="cases">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+        <path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>
+      </svg>
+      Кейсы
+    </div>
+    <div class="nav-item" data-tab="earnings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="8" cy="8" r="5"/><path d="M18 9a5 5 0 1 1-5 5"/>
+      </svg>
+      Заработок
+    </div>
+    <div class="nav-item" data-tab="bonuses">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="8" width="18" height="13" rx="2"/>
+        <path d="M3 12h18M12 8v13M8 8a2 2 0 1 1 0-4c1.5 0 2.5 1 4 4M16 8a2 2 0 1 0 0-4c-1.5 0-2.5 1-4 4"/>
+      </svg>
+      Бонусы
+    </div>
+  </nav>
+</div>
+
+<!-- ROULETTE OVERLAY -->
+<div class="roulette-wrap" id="rouletteWrap">
+  <div class="roulette-title" id="rouletteTitle">Открываем кейс</div>
+  <div class="roulette-viewport">
+    <div class="roulette-strip" id="rouletteStrip"></div>
+    <div class="roulette-center"></div>
+  </div>
+  <div class="roulette-result" id="rouletteResult"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   UTILS
+============================================================ */
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => Math.floor(n).toLocaleString('ru-RU');
+const rand = (a, b) => a + Math.random() * (b - a);
+const randInt = (a, b) => Math.floor(rand(a, b + 1));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+function showToast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+/* ============================================================
+   STATE
+============================================================ */
+const S = {
+  gems: parseInt(localStorage.getItem('cp_gems') || '100'),
+  bet: 10,
+  tab: 'games',
+  game: 'water',
+  running: false,
+  roundsPlayed: parseInt(localStorage.getItem('cp_rounds') || '0'),
+  casesOpened: parseInt(localStorage.getItem('cp_cases') || '0'),
+  lastLogin: localStorage.getItem('cp_last_login') || '',
+  lastFaucet: parseInt(localStorage.getItem('cp_last_faucet') || '0'),
+  claimRoundsDone: localStorage.getItem('cp_claim_rounds') === '1',
+  claimCasesDone: localStorage.getItem('cp_claim_cases') === '1',
+  caseTimers: JSON.parse(localStorage.getItem('cp_case_timers') || '{}'),
+  refCode: localStorage.getItem('cp_ref') || ('ref_' + Math.random().toString(36).slice(2, 8)),
+  difficulty: 1
+};
+localStorage.setItem('cp_ref', S.refCode);
+
+function saveAll() {
+  localStorage.setItem('cp_gems', S.gems);
+  localStorage.setItem('cp_rounds', S.roundsPlayed);
+  localStorage.setItem('cp_cases', S.casesOpened);
+  localStorage.setItem('cp_last_login', S.lastLogin);
+  localStorage.setItem('cp_last_faucet', S.lastFaucet);
+  localStorage.setItem('cp_claim_rounds', S.claimRoundsDone ? '1' : '0');
+  localStorage.setItem('cp_claim_cases', S.claimCasesDone ? '1' : '0');
+  localStorage.setItem('cp_case_timers', JSON.stringify(S.caseTimers));
+}
+
+function updateBalanceUI() {
+  $('gemsBalance').textContent = fmt(S.gems);
+  $('faucetBtn').disabled = S.gems >= 100 || (Date.now() - S.lastFaucet < 3600000);
+  if (S.gems >= 100) $('faucetBtn').textContent = 'Доступно при балансе менее 100';
+  else if (Date.now() - S.lastFaucet < 3600000) {
+    const left = Math.ceil((3600000 - (Date.now() - S.lastFaucet)) / 60000);
+    $('faucetBtn').textContent = 'Через ' + left + ' мин';
+  } else $('faucetBtn').textContent = 'Забрать бонус';
+}
+
+function addGems(n) {
+  S.gems += n;
+  saveAll();
+  updateBalanceUI();
+}
+
+/* ============================================================
+   TELEGRAM USER
+============================================================ */
+let tgUser = null;
+try {
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) {
+    tg.ready();
+    tg.expand();
+    tgUser = tg.initDataUnsafe && tg.initDataUnsafe.user;
+  }
+} catch (e) {}
+
+if (tgUser) {
+  const av = $('userAvatar');
+  if (tgUser.photo_url) {
+    av.innerHTML = '<img src="' + tgUser.photo_url + '" alt="">';
+  } else {
+    av.textContent = (tgUser.first_name || 'C').slice(0, 1).toUpperCase();
+  }
+  $('refLink').value = 'https://t.me/CatPlayBot?start=' + S.refCode;
+}
+
+$('refLink').addEventListener('click', () => {
+  try {
+    navigator.clipboard.writeText($('refLink').value);
+    $('copyHint').textContent = 'Скопировано';
+    setTimeout(() => $('copyHint').textContent = 'Нажми, чтобы скопировать', 1500);
+  } catch (e) {}
+});
+
+/* ============================================================
+   NAVIGATION
+============================================================ */
+document.querySelectorAll('.nav-item').forEach(el => {
+  el.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(x => x.classList.remove('active'));
+    el.classList.add('active');
+    const tab = el.dataset.tab;
+    S.tab = tab;
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    $('tab' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.add('active');
+    if (tab !== 'games' && S.running) stopCurrentGame();
+    if (tab === 'cases') updateCasesUI();
+    if (tab === 'earnings') updateEarningsUI();
+    if (tab === 'bonuses') updateBalanceUI();
+    requestAnimationFrame(resizeCanvas);
+  });
+});
+
+$('headerBonusBtn').addEventListener('click', () => {
+  document.querySelector('.nav-item[data-tab="bonuses"]').click();
+});
+
+document.querySelectorAll('.game-tab').forEach(el => {
+  el.addEventListener('click', () => {
+    if (S.running) return;
+    document.querySelectorAll('.game-tab').forEach(x => x.classList.remove('active'));
+    el.classList.add('active');
+    S.game = el.dataset.game;
+    switchGame(S.game);
+  });
+});
+
+document.querySelectorAll('.diff-btn').forEach(el => {
+  el.addEventListener('click', () => {
+    if (S.running) return;
+    document.querySelectorAll('.diff-btn').forEach(x => x.classList.remove('active'));
+    el.classList.add('active');
+    S.difficulty = parseInt(el.dataset.diff);
+    if (S.game === 'road') resetRoad();
+  });
+});
+
+function switchGame(g) {
+  $('diffRow').style.display = g === 'road' ? 'flex' : 'none';
+  $('actionBtn').textContent = g === 'road' ? 'Шаг вперёд' : 'Запустить';
+  $('actionBtn').classList.remove('cashout');
+  $('actionBtn').classList.remove('danger');
+  S.running = false;
+  if (g === 'water') resetWater();
+  if (g === 'rocket') resetRocket();
+  if (g === 'road') resetRoad();
+}
+
+/* ============================================================
+   BET CONTROLS
+============================================================ */
+function syncBetUI() {
+  $('betInput').value = S.bet;
+}
+$('betInput').addEventListener('change', () => {
+  let v = parseInt($('betInput').value) || 1;
+  v = clamp(v, 1, 999999);
+  S.bet = v;
+  syncBetUI();
+});
+$('halfBtn').addEventListener('click', () => {
+  S.bet = Math.max(1, Math.floor(S.bet / 2));
+  syncBetUI();
+});
+$('doubleBtn').addEventListener('click', () => {
+  S.bet = Math.min(999999, S.bet * 2);
+  syncBetUI();
+});
+
+/* ============================================================
+   CANVAS SETUP
+============================================================ */
+const canvas = $('gameCanvas');
+const ctx = canvas.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+
+function resizeCanvas() {
+  const rect = canvas.getBoundingClientRect();
+  if (rect.width === 0 || rect.height === 0) return;
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = rect.width;
+  H = rect.height;
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+window.addEventListener('resize', () => { resizeCanvas(); });
+
+/* ============================================================
+   GAME 1: WATER LANDING
+============================================================ */
+const water = {
+  phase: 'idle', // idle | flight | approach | landing | taxi | result
+  t: 0,
+  flightDur: 55,
+  km: 0,
+  plane: { x: 90, y: 0, vy: 0, prop: 0, roll: 0 },
+  worldX: 0,
+  collectibles: [],
+  obstacles: [],
+  particles: [],
+  mult: 1,
+  gemsBonus: 0,
+  gravity: 0.35,
+  tapImpulse: -5.5,
+  deckStart: 0,
+  deckEnd: 0,
+  deckY: 0,
+  taxiVel: 0,
+  taxiDist: 0,
+  carrierX: 0,
+  carrierAppear: false,
+  lastSpawn: 0,
+  tapPressed: false,
+  resultText: '',
+  resultWin: false,
+  stallTimer: 0,
+  totalTap: 0,
+  lastTapTime: 0,
+  sparkParticles: [],
+  resultDelay: 0
+};
+
+function resetWater() {
+  water.phase = 'idle';
+  water.t = 0;
+  water.km = 0;
+  water.plane.y = H * 0.5;
+  water.plane.vy = 0;
+  water.plane.prop = 0;
+  water.plane.roll = 0;
+  water.mult = 1;
+  water.gemsBonus = 0;
+  water.collectibles = [];
+  water.obstacles = [];
+  water.particles = [];
+  water.sparkParticles = [];
+  water.gravity = 0.35;
+  water.carrierAppear = false;
+  water.taxiVel = 0;
+  water.taxiDist = 0;
+  water.resultDelay = 0;
+  water.phase = 'idle';
+}
+
+function startWater() {
+  if (S.gems < S.bet) { showToast('Недостаточно GEMS'); return; }
+  S.gems -= S.bet;
+  saveAll();
+  updateBalanceUI();
+  resetWater();
+  water.plane.y = H * 0.5;
+  water.phase = 'flight';
+  S.running = true;
+  $('actionBtn').textContent = 'В полёте';
+  $('actionBtn').disabled = true;
+}
+
+function waterTap() {
+  if (water.phase === 'flight' || water.phase === 'approach') {
+    water.tapImpulse = -6.5;
+    water.plane.vy += water.tapImpulse;
+    water.tapPressed = true;
+    water.lastTapTime = performance.now();
+  }
+}
+
+// generators
+function waterSpawnCollectible() {
+  const r = Math.random();
+  let type = 'gem';
+  let value = 15;
+  let mult = 0;
+  if (r < 0.55) { type = 'gem'; }
+  else if (r < 0.8) { type = 'ring'; mult = [2, 3][randInt(0, 1)]; }
+  else { type = 'boost'; }
+  water.collectibles.push({
+    type,
+    x: W + 40,
+    y: rand(H * 0.18, H * 0.72),
+    r: type === 'ring' ? 22 : 16,
+    mult,
+    value,
+    rot: 0,
+    dead: false
+  });
+}
+
+function waterSpawnObstacle() {
+  const type = Math.random() < 0.55 ? 'storm' : 'vortex';
+  water.obstacles.push({
+    type,
+    x: W + 60,
+    y: rand(H * 0.15, H * 0.7),
+    r: type === 'storm' ? 34 : 26,
+    phase: 0,
+    dead: false
+  });
+}
+
+function updateWater(dt) {
+  if (water.phase === 'idle' || water.phase === 'result') {
+    if (water.phase === 'result') {
+      water.resultDelay += dt;
+    }
+    return;
+  }
+
+  const ds = dt; // seconds
+  water.t += ds;
+  water.km = water.t * 3.2;
+  water.plane.prop += ds * 22;
+
+  // biomes / gravity
+  if (water.t > 25) water.gravity = 0.55 + (water.t - 25) * 0.012;
+  else water.gravity = 0.35;
+
+  // physics
+  water.plane.vy += water.gravity;
+  if (water.plane.vy > 8) water.plane.vy = 8;
+  water.plane.y += water.plane.vy * (ds * 60);
+  // clamp
+  if (water.plane.y < 30) { water.plane.y = 30; water.plane.vy = Math.max(0, water.plane.vy); }
+  if (water.plane.y > H - 40) { water.plane.y = H - 40; water.plane.vy = 0; }
+
+  // roll based on vy
+  const targetRoll = clamp(water.plane.vy * 0.08, -0.35, 0.4);
+  water.plane.roll += (targetRoll - water.plane.roll) * 0.12;
+
+  // world scroll
+  water.worldX += ds * 90;
+
+  // approach phase near end
+  if (water.t >= water.flightDur - 5 && water.phase === 'flight') {
+    water.phase = 'approach';
+    water.carrierAppear = true;
+    water.carrierX = W + 200;
+  }
+
+  // spawn
+  if (water.phase === 'flight' || water.phase === 'approach') {
+    water.lastSpawn += ds;
+    if (water.lastSpawn > 0.7 && water.t < water.flightDur) {
+      water.lastSpawn = 0;
+      if (Math.random() < 0.65) waterSpawnCollectible();
+      else waterSpawnObstacle();
+    }
+  }
+
+  const speed = 130;
+
+  // update collectibles
+  water.collectibles.forEach(c => {
+    c.x -= speed * ds;
+    c.rot += ds * 1.5;
+    if (!c.dead && c.x < water.plane.x + 55 && c.x > water.plane.x - 60) {
+      const dy = Math.abs(c.y - water.plane.y);
+      if (dy < 30) {
+        c.dead = true;
+        if (c.type === 'gem') {
+          water.gemsBonus += c.value;
+          for (let i = 0; i < 8; i++) water.particles.push({
+            x: c.x, y: c.y, vx: rand(-100, 100), vy: rand(-100, 100), life: 0.6, max: 0.6, color: '#22D3EE'
+          });
+        } else if (c.type === 'ring') {
+          water.mult *= c.mult;
+          for (let i = 0; i < 12; i++) water.particles.push({
+            x: c.x, y: c.y, vx: rand(-140, 140), vy: rand(-140, 140), life: 0.7, max: 0.7, color: '#F59E0B'
+          });
+        } else {
+          water.plane.vy = -6;
+          for (let i = 0; i < 10; i++) water.particles.push({
+            x: c.x, y: c.y, vx: rand(-100, 100), vy: rand(-100, 100), life: 0.6, max: 0.6, color: '#22D3EE'
+          });
+        }
+      }
+    }
+  });
+  water.collectibles = water.collectibles.filter(c => !c.dead && c.x > -60);
+
+  // update obstacles
+  water.obstacles.forEach(o => {
+    o.x -= speed * ds;
+    o.phase += ds * 3;
+    if (!o.dead && o.x < water.plane.x + 55 && o.x > water.plane.x - 60) {
+      const dy = Math.abs(o.y - water.plane.y);
+      if (dy < o.r + 20) {
+        o.dead = true;
+        water.mult = Math.max(1, water.mult / 2);
+        water.plane.vy = 4;
+        for (let i = 0; i < 14; i++) water.particles.push({
+          x: o.x, y: o.y, vx: rand(-140, 140), vy: rand(-140, 140), life: 0.7, max: 0.7, color: '#EF4444'
+        });
+      }
+    }
+  });
+  water.obstacles = water.obstacles.filter(o => !o.dead && o.x > -80);
+
+  // update particles
+  water.particles.forEach(p => {
+    p.x += p.vx * ds;
+    p.y += p.vy * ds;
+    p.vy += 120 * ds;
+    p.life -= ds;
+  });
+  water.particles = water.particles.filter(p => p.life > 0);
+
+  // landing trigger
+  if (water.phase === 'approach') {
+    water.carrierX -= speed * ds;
+    if (!water.deckY) water.deckY = H - 55;
+    const deckStartX = Math.max(0, water.carrierX);
+    const deckEndX = Math.min(W, water.carrierX + 400);
+    // If plane touches deck level and carrier visible
+    if (water.carrierX < W - 100 && water.plane.y >= water.deckY - 15) {
+      // initiate landing
+      const impactSpeed = Math.max(0, water.plane.vy);
+      water.taxiVel = 120 + impactSpeed * 25; // px/sec
+      water.taxiDist = 0;
+      water.deckStart = water.carrierX;
+      water.deckEnd = water.carrierX + 380; // deck length
+      water.plane.y = water.deckY - 15;
+      water.plane.vy = 0;
+      water.phase = 'taxi';
+      for (let i = 0; i < 20; i++) {
+        water.sparkParticles.push({
+          x: water.plane.x + 30, y: water.deckY - 10,
+          vx: rand(-200, 20), vy: rand(-150, -20), life: 0.8, max: 0.8
+        });
+      }
+    } else if (water.t > water.flightDur + 2 && water.phase === 'approach') {
+      // missed deck
+      water.phase = 'result';
+      water.resultWin = false;
+      water.resultText = 'Посадка не удалась';
+    }
+  }
+
+  if (water.phase === 'taxi') {
+    water.taxiVel -= 55 * ds;
+    if (water.taxiVel < 0) water.taxiVel = 0;
+    water.taxiDist += water.taxiVel * ds;
+    // movement
+    water.worldX += water.taxiVel * ds;
+    water.carrierX -= water.taxiVel * ds;
+    // taxi sparks
+    if (Math.random() < 0.6) {
+      water.sparkParticles.push({
+        x: water.plane.x + 20, y: water.deckY - 8,
+        vx: rand(-140, -20), vy: rand(-80, -10), life: 0.5, max: 0.5
+      });
+    }
+    // check if rolled off
+    const planeWorldX = water.plane.x + water.taxiDist;
+    const deckEndWorldX = water.deckEnd - water.carrierX + water.plane.x;
+    // simpler: if taxiDist exceeds deck length beyond contact point
+    const deckRemaining = water.deckEnd - (water.plane.x + water.taxiDist * 0 + (water.carrierX + (water.plane.x - water.deckStart)));
+    // Simpler approach: if the plane has traveled more than deck length
+    const deckLength = 380;
+    const entryOffset = 0;
+    // If taxi distance exceeds deck length minus entry offset => rolled off
+    if (water.taxiDist > deckLength - 60) {
+      water.phase = 'result';
+      water.resultWin = false;
+      water.resultText = 'Сорвался с палубы';
+      // splash particles
+      for (let i = 0; i < 30; i++) {
+        water.particles.push({
+          x: water.plane.x + 30, y: water.deckY + 10,
+          vx: rand(-150, 150), vy: rand(-200, -20), life: 1, max: 1, color: '#22D3EE'
+        });
+      }
+    } else if (water.taxiVel <= 0.2) {
+      water.phase = 'result';
+      water.resultWin = true;
+      water.resultText = 'Успешная посадка';
+    }
+  }
+
+  water.sparkParticles.forEach(p => {
+    p.x += p.vx * ds;
+    p.y += p.vy * ds;
+    p.vy += 200 * ds;
+    p.life -= ds;
+  });
+  water.sparkParticles = water.sparkParticles.filter(p => p.life > 0);
+
+  if (water.phase === 'result' && water.resultDelay > 0.6) {
+    endWaterRound();
+  }
+}
+
+function endWaterRound() {
+  S.running = false;
+  $('actionBtn').disabled = false;
+  $('actionBtn').textContent = 'Запустить';
+  if (water.resultWin) {
+    const payout = Math.floor(S.bet * water.mult) + water.gemsBonus;
+    addGems(payout);
+    showToast('Победа: +' + fmt(payout) + ' GEMS');
+  } else {
+    showToast('Ставка сгорела');
+  }
+  S.roundsPlayed++;
+  saveAll();
+  water.phase = 'idle';
+}
+
+function drawWater() {
+  const t = water.t;
+
+  // biome
+  let sky1, sky2, water1, water2;
+  if (t < 15) { sky1 = '#3B1F5E'; sky2 = '#7A3C8C'; water1 = '#1B0F3A'; water2 = '#0A0620'; }
+  else if (t < 35) { sky1 = '#0F1430'; sky2 = '#1E2A4A'; water1 = '#050A1C'; water2 = '#020510'; }
+  else if (t < 50) { sky1 = '#0A1A2A'; sky2 = '#1A3A4A'; water1 = '#071520'; water2 = '#020810'; }
+  else { sky1 = '#1A0F2A'; sky2 = '#3A2040'; water1 = '#0A0810'; water2 = '#020105'; }
+
+  // sky gradient
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, sky1);
+  sky.addColorStop(1, sky2);
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, H);
+
+  // sun / moon
+  if (t < 35) {
+    const sunX = W * 0.7, sunY = H * 0.35;
+    const sunGrad = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, 90);
+    sunGrad.addColorStop(0, 'rgba(255,180,80,0.9)');
+    sunGrad.addColorStop(0.5, 'rgba(255,120,80,0.35)');
+    sunGrad.addColorStop(1, 'rgba(255,80,80,0)');
+    ctx.fillStyle = sunGrad;
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 90, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = t < 15 ? '#FFB05C' : '#E8E8F0';
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, t < 15 ? 26 : 18, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // aurora arctic
+  if (t >= 35 && t < 55) {
+    for (let i = 0; i < 4; i++) {
+      const ax = W * (0.15 + i * 0.2) - (water.worldX * 0.05) % (W * 1.5);
+      const grad = ctx.createLinearGradient(ax, H * 0.1, ax, H * 0.5);
+      grad.addColorStop(0, 'rgba(34,211,238,0)');
+      grad.addColorStop(0.5, 'rgba(34,211,238,0.22)');
+      grad.addColorStop(1, 'rgba(16,185,129,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.ellipse(ax + 80, H * 0.28, 120, 60, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // distant islands / city
+  const parallax1 = (water.worldX * 0.15) % (W + 200);
+  ctx.fillStyle = t < 15 ? 'rgba(30,10,50,0.9)' : t < 35 ? 'rgba(15,20,40,0.9)' : 'rgba(20,30,40,0.85)';
+  for (let i = 0; i < 4; i++) {
+    const bx = -parallax1 + i * 200;
+    ctx.beginPath();
+    ctx.moveTo(bx, H * 0.62);
+    ctx.lineTo(bx + 40, H * 0.55);
+    ctx.lineTo(bx + 80, H * 0.6);
+    ctx.lineTo(bx + 140, H * 0.5);
+    ctx.lineTo(bx + 200, H * 0.62);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // water
+  const wg = ctx.createLinearGradient(0, H * 0.62, 0, H);
+  wg.addColorStop(0, water1);
+  wg.addColorStop(1, water2);
+  ctx.fillStyle = wg;
+  ctx.fillRect(0, H * 0.62, W, H * 0.38);
+
+  // waves
+  ctx.strokeStyle = 'rgba(120,180,255,0.25)';
+  ctx.lineWidth = 1.5;
+  for (let i = 0; i < 6; i++) {
+    const yy = H * 0.65 + i * 22;
+    ctx.beginPath();
+    for (let x = 0; x < W; x += 12) {
+      const wy = yy + Math.sin((x + water.worldX * 0.6) * 0.06 + i) * 3;
+      if (x === 0) ctx.moveTo(x, wy);
+      else ctx.lineTo(x, wy);
+    }
+    ctx.stroke();
+  }
+
+  // carrier
+  if (water.carrierAppear) {
+    const cy = water.deckY;
+    const cx = water.carrierX;
+    // hull
+    ctx.fillStyle = '#3A4152';
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + 400, cy);
+    ctx.lineTo(cx + 380, cy + 45);
+    ctx.lineTo(cx + 20, cy + 45);
+    ctx.closePath();
+    ctx.fill();
+    // deck
+    const dg = ctx.createLinearGradient(cx, cy - 12, cx, cy);
+    dg.addColorStop(0, '#5A6478');
+    dg.addColorStop(1, '#2A2F3F');
+    ctx.fillStyle = dg;
+    ctx.fillRect(cx, cy - 12, 400, 12);
+    // lights
+    for (let i = 0; i < 12; i++) {
+      const lx = cx + 20 + i * 32;
+      ctx.fillStyle = i % 2 ? '#FFD166' : '#FF6B35';
+      ctx.shadowColor = ctx.fillStyle;
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(lx, cy - 16, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+    // landing strip
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([10, 10]);
+    ctx.beginPath();
+    ctx.moveTo(cx + 40, cy - 6);
+    ctx.lineTo(cx + 360, cy - 6);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // tower
+    ctx.fillStyle = '#4A5165';
+    ctx.fillRect(cx + 320, cy - 50, 40, 38);
+    ctx.fillStyle = '#FFD166';
+    ctx.fillRect(cx + 328, cy - 44, 24, 6);
+  }
+
+  // collectibles
+  water.collectibles.forEach(c => {
+    if (c.type === 'gem') {
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.rotate(c.rot);
+      ctx.shadowColor = '#22D3EE';
+      ctx.shadowBlur = 20;
+      ctx.fillStyle = '#22D3EE';
+      ctx.beginPath();
+      ctx.moveTo(0, -14);
+      ctx.lineTo(10, 0);
+      ctx.lineTo(0, 14);
+      ctx.lineTo(-10, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.7)';
+      ctx.beginPath();
+      ctx.moveTo(0, -14);
+      ctx.lineTo(4, -4);
+      ctx.lineTo(0, 4);
+      ctx.lineTo(-4, -4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      ctx.shadowBlur = 0;
+    } else if (c.type === 'ring') {
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.rotate(c.rot * 0.5);
+      ctx.shadowColor = '#F59E0B';
+      ctx.shadowBlur = 25;
+      ctx.strokeStyle = '#F59E0B';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, c.r, c.r * 0.5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, c.r - 4, c.r * 0.5 - 2, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#FFF';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('x' + c.mult, c.x, c.y + c.r * 0.5 + 12);
+    } else {
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.shadowColor = '#22D3EE';
+      ctx.shadowBlur = 20;
+      ctx.strokeStyle = '#22D3EE';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, 12, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-6, 0);
+      ctx.lineTo(6, 0);
+      ctx.moveTo(0, -6);
+      ctx.lineTo(0, 6);
+      ctx.stroke();
+      ctx.restore();
+      ctx.shadowBlur = 0;
+    }
+  });
+
+  // obstacles
+  water.obstacles.forEach(o => {
+    if (o.type === 'storm') {
+      ctx.save();
+      ctx.translate(o.x, o.y);
+      ctx.shadowColor = '#8B5CF6';
+      ctx.shadowBlur = 25;
+      ctx.fillStyle = 'rgba(75,60,110,0.85)';
+      ctx.beginPath();
+      ctx.arc(0, 0, o.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(120,100,160,0.7)';
+      ctx.beginPath();
+      ctx.arc(-10, -6, o.r * 0.7, 0, Math.PI * 2);
+      ctx.fill();
+      // lightning
+      ctx.strokeStyle = '#FDE047';
+      ctx.lineWidth = 2;
+      ctx.shadowColor = '#FDE047';
+      ctx.beginPath();
+      ctx.moveTo(-2, -6);
+      ctx.lineTo(6, 2);
+      ctx.lineTo(0, 4);
+      ctx.lineTo(8, 12);
+      ctx.stroke();
+      ctx.restore();
+      ctx.shadowBlur = 0;
+    } else {
+      ctx.save();
+      ctx.translate(o.x, o.y);
+      ctx.rotate(o.phase);
+      ctx.strokeStyle = '#8B93A7';
+      ctx.lineWidth = 3;
+      ctx.shadowColor = '#8B93A7';
+      ctx.shadowBlur = 15;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.arc(0, 0, 8 + i * 7, i * 2, i * 2 + Math.PI * 1.3);
+        ctx.stroke();
+      }
+      ctx.restore();
+      ctx.shadowBlur = 0;
+    }
+  });
+
+  // particles
+  water.particles.forEach(p => {
+    ctx.globalAlpha = p.life / p.max;
+    ctx.fillStyle = p.color || '#fff';
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+
+  // sparks
+  water.sparkParticles.forEach(p => {
+    ctx.globalAlpha = p.life / p.max;
+    ctx.fillStyle = '#FFD166';
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+
+  // plane
+  drawPlane(water.plane.x, water.plane.y, water.plane.roll, water.plane.prop);
+
+  // HUD progress bar
+  drawWaterHUD();
+
+  // result text
+  if (water.phase === 'result') {
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = water.resultWin ? '#10B981' : '#EF4444';
+    ctx.font = 'bold 24px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(water.resultText, W / 2, H / 2);
+    if (water.resultWin) {
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.fillText('+' + fmt(Math.floor(S.bet * water.mult) + water.gemsBonus) + ' GEMS', W / 2, H / 2 + 32);
+    }
+  }
+}
+
+function drawWaterHUD() {
+  // progress bar top
+  const prog = clamp(water.t / water.flightDur, 0, 1);
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
+  ctx.fillRect(8, 8, W - 16, 8);
+  const bg = ctx.createLinearGradient(8, 0, W - 8, 0);
+  bg.addColorStop(0, '#6366F1');
+  bg.addColorStop(1, '#22D3EE');
+  ctx.fillStyle = bg;
+  ctx.fillRect(8, 8, (W - 16) * prog, 8);
+
+  // km
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.fillText(water.km.toFixed(1) + ' км', 10, 22);
+  ctx.textAlign = 'right';
+  ctx.fillText('x' + water.mult.toFixed(2), W - 10, 22);
+  if (water.gemsBonus > 0) {
+    ctx.fillStyle = '#22D3EE';
+    ctx.textAlign = 'right';
+    ctx.fillText('+' + water.gemsBonus + ' GEMS', W - 10, 38);
+  }
+}
+
+function drawPlane(x, y, roll, prop) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(roll * 0.3);
+
+  // shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath();
+  ctx.ellipse(0, 40, 55, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // propeller blur
+  ctx.strokeStyle = 'rgba(200,200,255,0.5)';
+  ctx.lineWidth = 1;
+  const pr = 18;
+  for (let i = 0; i < 3; i++) {
+    const ang = prop + i * Math.PI * 2 / 3;
+    ctx.beginPath();
+    ctx.moveTo(-58, 0);
+    ctx.lineTo(-58 + Math.cos(ang) * pr, Math.sin(ang) * pr);
+    ctx.stroke();
+  }
+
+  // floats
+  ctx.fillStyle = '#2A2F3F';
+  ctx.beginPath();
+  ctx.ellipse(-30, 22, 30, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(-50, 20, 20, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // wing (lower)
+  ctx.fillStyle = '#A82A2A';
+  ctx.beginPath();
+  ctx.moveTo(-10, 4);
+  ctx.lineTo(30, 18);
+  ctx.lineTo(20, 22);
+  ctx.lineTo(-20, 10);
+  ctx.closePath();
+  ctx.fill();
+
+  // fuselage
+  const g = ctx.createLinearGradient(0, -14, 0, 14);
+  g.addColorStop(0, '#E84444');
+  g.addColorStop(0.5, '#C02828');
+  g.addColorStop(1, '#8A1A1A');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(-55, 0);
+  ctx.quadraticCurveTo(-30, -16, 20, -12);
+  ctx.quadraticCurveTo(45, -10, 50, 0);
+  ctx.quadraticCurveTo(45, 10, 20, 12);
+  ctx.quadraticCurveTo(-30, 16, -55, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  // cockpit
+  const cg = ctx.createLinearGradient(-15, -10, 5, 5);
+  cg.addColorStop(0, 'rgba(180,220,255,0.9)');
+  cg.addColorStop(1, 'rgba(80,120,180,0.7)');
+  ctx.fillStyle = cg;
+  ctx.beginPath();
+  ctx.ellipse(-5, -8, 16, 8, -0.15, 0, Math.PI * 2);
+  ctx.fill();
+
+  // cat pilot
+  ctx.fillStyle = '#111';
+  ctx.beginPath();
+  ctx.arc(-5, -12, 6, 0, Math.PI * 2);
+  ctx.fill();
+  // helmet
+  ctx.fillStyle = '#3A4152';
+  ctx.beginPath();
+  ctx.arc(-5, -13, 7, Math.PI, 0);
+  ctx.fill();
+  // ears
+  ctx.fillStyle = '#111';
+  ctx.beginPath();
+  ctx.moveTo(-11, -17);
+  ctx.lineTo(-13, -22);
+  ctx.lineTo(-8, -19);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(1, -17);
+  ctx.lineTo(3, -22);
+  ctx.lineTo(-1, -19);
+  ctx.closePath();
+  ctx.fill();
+  // eyes
+  ctx.fillStyle = '#FDE047';
+  ctx.beginPath();
+  ctx.arc(-8, -12, 1.5, 0, Math.PI * 2);
+  ctx.arc(-2, -12, 1.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // wing upper
+  ctx.fillStyle = '#A82A2A';
+  ctx.beginPath();
+  ctx.moveTo(-5, -6);
+  ctx.lineTo(20, -18);
+  ctx.lineTo(15, -20);
+  ctx.lineTo(-15, -8);
+  ctx.closePath();
+  ctx.fill();
+
+  // tail
+  ctx.fillStyle = '#A82A2A';
+  ctx.beginPath();
+  ctx.moveTo(-55, -2);
+  ctx.lineTo(-62, -14);
+  ctx.lineTo(-58, -14);
+  ctx.lineTo(-50, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  // highlight
+  ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(-40, -8);
+  ctx.quadraticCurveTo(0, -14, 40, -6);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+/* ============================================================
+   GAME 2: ROCKET CRASH
+============================================================ */
+const rocket = {
+  phase: 'idle', // idle | flying | crashed | cashed
+  t: 0,
+  crash: 0,
+  currentMult: 1,
+  cashedMult: 0,
+  cashed: false,
+  rocketX: 0,
+  rocketY: 0,
+  trail: [],
+  stars: [],
+  clouds: [],
+  history: [1.12, 11.91, 2.34, 1.45, 3.20],
+  resultDelay: 0,
+  shake: 0,
+  explosionParticles: []
+};
+
+function initStars() {
+  rocket.stars = [];
+  for (let i = 0; i < 80; i++) {
+    rocket.stars.push({
+      x: Math.random(), y: Math.random() * 0.7,
+      r: Math.random() * 1.5 + 0.3,
+      tw: Math.random() * Math.PI * 2
+    });
+  }
+  rocket.clouds = [];
+  for (let i = 0; i < 5; i++) {
+    rocket.clouds.push({
+      x: Math.random() * 1.5 - 0.25,
+      y: 0.7 + Math.random() * 0.25,
+      r: 80 + Math.random() * 60
+    });
+  }
+}
+
+function genCrash() {
+  const r = Math.random();
+  if (r < 0.065) return 1.00 + Math.random() * 0.05;
+  if (r < 0.515) return 1.05 + Math.random() * 0.75;
+  if (r < 0.865) return 2.00 + Math.random() * 2.50;
+  if (r < 0.965) return 4.50 + Math.random() * 5.50;
+  if (r < 0.985) return 10 + Math.random() * 40;
+  return 50 + Math.random() * 50;
+}
+
+function resetRocket() {
+  rocket.phase = 'idle';
+  rocket.t = 0;
+  rocket.crash = 0;
+  rocket.currentMult = 1;
+  rocket.cashedMult = 0;
+  rocket.cashed = false;
+  rocket.trail = [];
+  rocket.resultDelay = 0;
+  rocket.shake = 0;
+  rocket.explosionParticles = [];
+  if (rocket.stars.length === 0) initStars();
+}
+
+function startRocket() {
+  if (S.gems < S.bet) { showToast('Недостаточно GEMS'); return; }
+  S.gems -= S.bet;
+  saveAll();
+  updateBalanceUI();
+  resetRocket();
+  rocket.crash = genCrash();
+  rocket.phase = 'flying';
+  rocket.t = 0;
+  rocket.currentMult = 1;
+  rocket.rocketX = W * 0.28;
+  rocket.rocketY = H * 0.72;
+  S.running = true;
+  $('actionBtn').classList.add('cashout');
+  $('actionBtn').textContent = 'Забрать ' + S.bet + ' GEMS';
+  $('actionBtn').disabled = false;
+}
+
+function rocketCashout() {
+  if (rocket.phase !== 'flying') return;
+  rocket.cashed = true;
+  rocket.cashedMult = rocket.currentMult;
+  const payout = Math.floor(S.bet * rocket.currentMult);
+  addGems(payout);
+  showToast('Забрано: +' + fmt(payout) + ' GEMS');
+  endRocketRound(true);
+}
+
+function endRocketRound(cashed) {
+  rocket.phase = cashed ? 'cashed' : 'crashed';
+  rocket.resultDelay = 0;
+  S.running = false;
+  $('actionBtn').classList.remove('cashout');
+  $('actionBtn').textContent = 'Запустить';
+  $('actionBtn').disabled = false;
+  rocket.history.unshift(parseFloat(rocket.currentMult.toFixed(2)));
+  if (rocket.history.length > 5) rocket.history.pop();
+  S.roundsPlayed++;
+  saveAll();
+
+  if (!cashed) {
+    rocket.shake = 1;
+    for (let i = 0; i < 40; i++) {
+      rocket.explosionParticles.push({
+        x: rocket.rocketX, y: rocket.rocketY,
+        vx: rand(-200, 200), vy: rand(-200, 200),
+        life: 1, max: 1,
+        color: ['#EF4444', '#F59E0B', '#FDE047'][randInt(0, 2)]
+      });
+    }
+  }
+}
+
+function updateRocket(dt) {
+  const ds = dt;
+  if (rocket.phase === 'flying') {
+    rocket.t += ds;
+    rocket.currentMult = Math.exp(rocket.t * 0.28);
+    // rocket fly path
+    const prog = Math.min(1, rocket.t / 6);
+    rocket.rocketX = W * 0.28 + prog * W * 0.4;
+    rocket.rocketY = H * 0.72 - prog * H * 0.5;
+    // trail
+    rocket.trail.push({
+      x: rocket.rocketX - 40, y: rocket.rocketY + 20,
+      life: 0.6, max: 0.6
+    });
+    if (rocket.trail.length > 30) rocket.trail.shift();
+
+    if (rocket.currentMult >= rocket.crash) {
+      endRocketRound(false);
+    } else {
+      $('actionBtn').textContent = 'Забрать ' + fmt(S.bet * rocket.currentMult) + ' GEMS';
+    }
+  }
+
+  rocket.trail.forEach(p => p.life -= ds);
+  rocket.trail = rocket.trail.filter(p => p.life > 0);
+  rocket.explosionParticles.forEach(p => {
+    p.x += p.vx * ds;
+    p.y += p.vy * ds;
+    p.vy += 150 * ds;
+    p.life -= ds;
+  });
+  rocket.explosionParticles = rocket.explosionParticles.filter(p => p.life > 0);
+  if (rocket.shake > 0) rocket.shake = Math.max(0, rocket.shake - ds * 2);
+  if (rocket.phase === 'crashed' || rocket.phase === 'cashed') {
+    rocket.resultDelay += ds;
+    if (rocket.resultDelay > 1.2) rocket.phase = 'idle';
+  }
+}
+
+function drawRocket() {
+  // sky
+  const rad = ctx.createRadialGradient(W * 0.4, H * 0.6, 0, W * 0.4, H * 0.6, Math.max(W, H));
+  rad.addColorStop(0, '#152039');
+  rad.addColorStop(1, '#050812');
+  ctx.fillStyle = rad;
+  ctx.fillRect(0, 0, W, H);
+
+  // stars
+  rocket.stars.forEach(s => {
+    s.tw += 0.02;
+    const a = 0.4 + Math.sin(s.tw) * 0.4;
+    ctx.fillStyle = 'rgba(255,255,255,' + a + ')';
+    ctx.beginPath();
+    ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // clouds
+  rocket.clouds.forEach(c => {
+    const gr = ctx.createRadialGradient(c.x * W, c.y * H, 0, c.x * W, c.y * H, c.r);
+    gr.addColorStop(0, 'rgba(80,90,140,0.25)');
+    gr.addColorStop(1, 'rgba(80,90,140,0)');
+    ctx.fillStyle = gr;
+    ctx.beginPath();
+    ctx.arc(c.x * W, c.y * H, c.r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // history ribbon
+  ctx.fillStyle = 'rgba(255,255,255,0.08)';
+  ctx.fillRect(0, 6, W, 22);
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 11px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  let hx = 10;
+  rocket.history.forEach(h => {
+    const col = h >= 10 ? '#F59E0B' : h >= 2 ? '#10B981' : '#8B93A7';
+    ctx.fillStyle = col;
+    ctx.fillText(h.toFixed(2) + 'x', hx, 17);
+    hx += 60;
+  });
+
+  // shake
+  const shakeX = (Math.random() - 0.5) * rocket.shake * 10;
+  const shakeY = (Math.random() - 0.5) * rocket.shake * 10;
+  ctx.save();
+  ctx.translate(shakeX, shakeY);
+
+  // trail
+  rocket.trail.forEach((p, i) => {
+    const a = p.life / p.max * (i / rocket.trail.length);
+    ctx.fillStyle = 'rgba(255,120,40,' + a * 0.5 + ')';
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 12 * a + 4, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // rocket (only when flying)
+  if (rocket.phase === 'flying' || rocket.phase === 'cashed') {
+    drawRocketBody(rocket.rocketX, rocket.rocketY, rocket.phase === 'flying');
+  }
+
+  // explosion particles
+  rocket.explosionParticles.forEach(p => {
+    ctx.globalAlpha = p.life / p.max;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+  ctx.restore();
+
+  // multiplier display
+  const multText = rocket.phase === 'flying' ? rocket.currentMult.toFixed(2) + 'x' :
+                   rocket.phase === 'crashed' ? rocket.crash.toFixed(2) + 'x' :
+                   rocket.phase === 'cashed' ? rocket.cashedMult.toFixed(2) + 'x' : '1.00x';
+  ctx.fillStyle = rocket.phase === 'crashed' ? '#EF4444' : '#fff';
+  ctx.font = 'bold ' + Math.floor(Math.min(W, H) * 0.13) + 'px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = rocket.phase === 'crashed' ? '#EF4444' : '#8B5CF6';
+  ctx.shadowBlur = 20;
+  ctx.fillText(multText, W / 2, H * 0.28);
+  ctx.shadowBlur = 0;
+
+  if (rocket.phase === 'idle' && rocket.trail.length === 0 && rocket.explosionParticles.length === 0) {
+    // idle state
+  }
+
+  // players info strip (visual)
+  ctx.fillStyle = 'rgba(255,255,255,0.06)';
+  ctx.fillRect(0, H - 28, W, 28);
+  ctx.fillStyle = '#8B93A7';
+  ctx.font = 'bold 11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('Игроков 22  •  банк 533 GEMS', W / 2, H - 14);
+}
+
+function drawRocketBody(x, y, flame) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(-0.5); // ~28 deg up-right
+
+  // flame
+  if (flame) {
+    const fl = 12 + Math.random() * 10;
+    const fg = ctx.createRadialGradient(-30, 0, 0, -30, 0, fl);
+    fg.addColorStop(0, '#FDE047');
+    fg.addColorStop(0.5, '#F59E0B');
+    fg.addColorStop(1, 'rgba(239,68,68,0)');
+    ctx.fillStyle = fg;
+    ctx.beginPath();
+    ctx.ellipse(-30, 0, fl, fl * 0.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // body
+  const bg = ctx.createLinearGradient(0, -18, 0, 18);
+  bg.addColorStop(0, '#FDE047');
+  bg.addColorStop(0.5, '#F59E0B');
+  bg.addColorStop(1, '#B45309');
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.moveTo(50, 0);
+  ctx.quadraticCurveTo(40, -16, 10, -18);
+  ctx.lineTo(-20, -18);
+  ctx.quadraticCurveTo(-30, -16, -30, 0);
+  ctx.quadraticCurveTo(-30, 16, -20, 18);
+  ctx.lineTo(10, 18);
+  ctx.quadraticCurveTo(40, 16, 50, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  // graphite stripes
+  ctx.fillStyle = '#2A2F3F';
+  ctx.fillRect(-18, -18, 8, 36);
+  ctx.fillRect(10, -18, 5, 36);
+
+  // logo
+  ctx.fillStyle = '#161C2A';
+  ctx.font = 'bold 9px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.save();
+  ctx.rotate(0.5);
+  ctx.fillText('CatPlay', 0, 0);
+  ctx.restore();
+
+  // nose highlight
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.beginPath();
+  ctx.moveTo(50, 0);
+  ctx.quadraticCurveTo(40, -10, 20, -10);
+  ctx.lineTo(30, -3);
+  ctx.closePath();
+  ctx.fill();
+
+  // fins
+  ctx.fillStyle = '#B45309';
+  ctx.beginPath();
+  ctx.moveTo(-28, -16);
+  ctx.lineTo(-38, -26);
+  ctx.lineTo(-22, -18);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-28, 16);
+  ctx.lineTo(-38, 26);
+  ctx.lineTo(-22, 18);
+  ctx.closePath();
+  ctx.fill();
+
+  // window / cat
+  ctx.fillStyle = '#161C2A';
+  ctx.beginPath();
+  ctx.arc(20, 0, 8, 0, Math.PI * 2);
+  ctx.fill();
+  // cat head
+  ctx.fillStyle = '#111';
+  ctx.beginPath();
+  ctx.arc(20, 0, 5, 0, Math.PI * 2);
+  ctx.fill();
+  // ears
+  ctx.beginPath();
+  ctx.moveTo(15, -5); ctx.lineTo(13, -10); ctx.lineTo(18, -7); ctx.closePath();
+  ctx.moveTo(25, -5); ctx.lineTo(27, -10); ctx.lineTo(22, -7); ctx.closePath();
+  ctx.fill();
+  // visor
+  ctx.strokeStyle = '#22D3EE';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(20, 0, 5, -0.5, 1.5);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+/* ============================================================
+   GAME 3: CROSSY ROAD
+============================================================ */
+const DIFFS = [
+  { name: 'Лёгкая', carSpeed: 90, carFreq: 0.9, gapMin: 320 },
+  { name: 'Средняя', carSpeed: 140, carFreq: 0.7, gapMin: 260 },
+  { name: 'Тяжёлая', carSpeed: 210, carFreq: 0.55, gapMin: 220 },
+  { name: 'Хардкор', carSpeed: 280, carFreq: 0.4, gapMin: 180 }
+];
+
+const road = {
+  phase: 'idle', // idle | playing | won | lost
+  catLane: -1, // -1 = on sidewalk
+  catX: 0,     // current visual x
+  targetX: 0,
+  camX: 0,
+  targetCamX: 0,
+  lanes: [],   // array of lane objects
+  cars: [],
+  cones: [],
+  mults: [],   // multipliers per lane
+  totalMult: 1,
+  resultDelay: 0,
+  resultMsg: '',
+  startTime: 0
+};
+
+function resetRoad() {
+  road.phase = 'idle';
+  road.catLane = -1;
+  road.catX = W * 0.12;
+  road.targetX = W * 0.12;
+  road.camX = 0;
+  road.targetCamX = 0;
+  road.cars = [];
+  road.cones = [];
+  road.totalMult = 1;
+  road.resultDelay = 0;
+  road.mults = [1.45, 2.22, 3.47, 5.10, 7.35, 10.50, 14.90, 21.10, 30.00, 42.00];
+  road.lanes = [];
+  const laneH = H * 0.75 / 4;
+  for (let i = 0; i < 100; i++) {
+    road.lanes.push({
+      x: W * 0.25 + i * (W * 0.75),
+      y: H * 0.15,
+      h: H * 0.75,
+      locked: false,
+      lastCarSpawn: 0,
+      lastCarY: 0
+    });
+  }
+  road.startTime = performance.now();
+  S.running = false;
+  $('actionBtn').textContent = 'Шаг вперёд';
+  $('actionBtn').disabled = false;
+  $('actionBtn').classList.remove('cashout');
+}
+
+function startRoad() {
+  if (S.gems < S.bet) { showToast('Недостаточно GEMS'); return; }
+  S.gems -= S.bet;
+  saveAll();
+  updateBalanceUI();
+  resetRoad();
+  road.phase = 'playing';
+  S.running = true;
+  $('actionBtn').textContent = 'Шаг вперёд';
+}
+
+function roadStep() {
+  if (road.phase !== 'playing') return;
+  const nextLane = road.catLane + 1;
+  if (nextLane >= road.mults.length) {
+    // cash out max
+    roadCashout();
+    return;
+  }
+  // check collision with car on next lane
+  const laneX = W * 0.25 + nextLane * (W * 0.75);
+  let hit = false;
+  road.cars.forEach(c => {
+    if (c.laneIndex === nextLane && !c.stopped) {
+      if (Math.abs(c.x - laneX) < 60) hit = true;
+    }
+  });
+  if (hit) {
+    road.phase = 'lost';
+    road.resultMsg = 'Сбит машиной';
+    S.running = false;
+    $('actionBtn').textContent = 'Заново';
+    $('actionBtn').disabled = false;
+    S.roundsPlayed++;
+    saveAll();
+    return;
+  }
+  road.catLane = nextLane;
+  road.targetX = W * 0.12;
+  road.targetCamX = (W * 0.25 + nextLane * (W * 0.75)) - W * 0.4;
+  // cone drops on this lane
+  road.cones.push({
+    laneIndex: nextLane,
+    x: laneX,
+    y: -40,
+    targetY: H * 0.5,
+    vy: 0,
+    active: true
+  });
+  road.lanes[nextLane].locked = true;
+  road.totalMult = road.mults[nextLane];
+  $('actionBtn').textContent = 'Забрать';
+  $('actionBtn').classList.add('cashout');
+  $('actionBtn').dataset.cashout = '1';
+}
+
+function roadCashout() {
+  if (road.phase !== 'playing') return;
+  const payout = Math.floor(S.bet * road.totalMult);
+  addGems(payout);
+  showToast('Забрано: +' + fmt(payout) + ' GEMS');
+  road.phase = 'won';
+  road.resultMsg = 'Забрано ' + fmt(payout) + ' GEMS';
+  S.running = false;
+  S.roundsPlayed++;
+  saveAll();
+  $('actionBtn').textContent = 'Заново';
+  $('actionBtn').classList.remove('cashout');
+}
+
+function updateRoad(dt) {
+  const ds = dt;
+  if (road.phase !== 'playing' && road.phase !== 'lost' && road.phase !== 'won') {
+    // still animate camera / cat
+  }
+
+  // smooth camera
+  road.camX += (road.targetCamX - road.camX) * 0.15;
+  road.catX += (road.targetX - road.catX) * 0.25;
+
+  // spawn cars on lanes
+  if (road.phase === 'playing') {
+    const d = DIFFS[S.difficulty];
+    for (let li = 0; li <= road.catLane + 3; li++) {
+      if (li < 0 || li >= road.lanes.length) continue;
+      const lane = road.lanes[li];
+      if (lane.locked) continue;
+      lane.lastCarSpawn += ds;
+      const spawnInterval = 1 / d.carFreq;
+      if (lane.lastCarSpawn > spawnInterval * rand(0.8, 1.4)) {
+        lane.lastCarSpawn = 0;
+        const dir = Math.random() < 0.5 ? 1 : -1;
+        road.cars.push({
+          laneIndex: li,
+          x: W * 0.25 + li * (W * 0.75),
+          y: dir > 0 ? H * 0.12 : H * 0.88,
+          dir: dir,
+          speed: d.carSpeed * rand(0.7, 1.4),
+          stopped: false,
+          color: ['#EF4444', '#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#EC4899'][randInt(0, 5)]
+        });
+      }
+    }
+  }
+
+  // update cars
+  road.cars.forEach(c => {
+    if (c.stopped) {
+      // decelerate
+      c.speed *= 0.92;
+      if (c.speed < 5) c.speed = 0;
+    }
+    c.y += c.dir * c.speed * ds;
+    // check if car reached locked lane above current lane
+    if (!c.stopped && c.dir > 0) {
+      // moving down; check cones on this lane
+      const cone = road.cones.find(cn => cn.laneIndex === c.laneIndex && cn.active);
+      if (cone && c.y > cone.targetY - 60 && c.y < cone.targetY + 20) {
+        c.stopped = true;
+      }
+    }
+  });
+  road.cars = road.cars.filter(c => c.y > -80 && c.y < H + 80);
+
+  // update cones
+  road.cones.forEach(cn => {
+    if (cn.y < cn.targetY) {
+      cn.vy += 900 * ds;
+      cn.y += cn.vy * ds;
+      if (cn.y >= cn.targetY) {
+        cn.y = cn.targetY;
+        cn.vy = 0;
+      }
+    }
+  });
+
+  // check collision with current cat lane cars that haven't stopped
+  if (road.phase === 'playing') {
+    road.cars.forEach(c => {
+      if (c.laneIndex === road.catLane && !c.stopped) {
+        if (Math.abs(c.y - H * 0.55) < 30) {
+          road.phase = 'lost';
+          road.resultMsg = 'Сбит машиной';
+          S.running = false;
+          $('actionBtn').textContent = 'Заново';
+          $('actionBtn').disabled = false;
+          S.roundsPlayed++;
+          saveAll();
+        }
+      }
+    });
+  }
+
+  if (road.phase === 'lost' || road.phase === 'won') {
+    road.resultDelay += ds;
+    if (road.resultDelay > 1.2) {
+      // allow re-run on next action click
+    }
+  }
+}
+
+function drawRoad() {
+  // background
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#1A2030');
+  bg.addColorStop(1, '#0A0E16');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  const laneWidth = W * 0.75;
+  const sidewalkW = W * 0.25;
+
+  // sidewalk (left, fixed)
+  const swX = -road.camX * 0.2;
+  const swg = ctx.createLinearGradient(swX, 0, swX + sidewalkW, 0);
+  swg.addColorStop(0, '#3A3F4F');
+  swg.addColorStop(1, '#4A5165');
+  ctx.fillStyle = swg;
+  ctx.fillRect(swX, H * 0.15, sidewalkW, H * 0.75);
+
+  // sidewalk bricks
+  ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+  ctx.lineWidth = 1;
+  for (let yy = H * 0.15; yy < H * 0.9; yy += 20) {
+    for (let xx = swX; xx < swX + sidewalkW; xx += 26) {
+      ctx.strokeRect(xx, yy, 26, 20);
+    }
+  }
+
+  // curb
+  ctx.fillStyle = '#6A7180';
+  ctx.fillRect(swX + sidewalkW - 8, H * 0.15, 8, H * 0.75);
+
+  // bushes
+  ctx.fillStyle = '#1E3A2A';
+  for (let i = 0; i < 3; i++) {
+    const bx = swX + 20 + i * 30;
+    const by = H * 0.2 + (i % 2) * 10;
+    ctx.beginPath();
+    ctx.arc(bx, by, 12, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // kiosk
+  ctx.fillStyle = '#5A3A22';
+  ctx.fillRect(swX + 8, H * 0.55, 55, 50);
+  ctx.fillStyle = '#E5E7EB';
+  // striped awning
+  for (let i = 0; i < 6; i++) {
+    ctx.fillStyle = i % 2 ? '#EF4444' : '#fff';
+    ctx.fillRect(swX + 8 + i * 9, H * 0.52, 9, 8);
+  }
+  ctx.fillStyle = '#1E293B';
+  ctx.fillRect(swX + 20, H * 0.62, 30, 20);
+
+  // lanes (road)
+  for (let li = 0; li < 10; li++) {
+    const laneX = sidewalkW + li * laneWidth - road.camX;
+    if (laneX + laneWidth < -10) continue;
+    if (laneX > W + 10) break;
+
+    // road asphalt
+    const roadG = ctx.createLinearGradient(laneX, 0, laneX + laneWidth, 0);
+    roadG.addColorStop(0, '#2A2F3A');
+    roadG.addColorStop(0.5, '#353B48');
+    roadG.addColorStop(1, '#2A2F3A');
+    ctx.fillStyle = roadG;
+    ctx.fillRect(laneX, H * 0.15, laneWidth, H * 0.75);
+
+    // lane divider
+    ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([14, 10]);
+    ctx.beginPath();
+    ctx.moveTo(laneX + laneWidth, H * 0.15);
+    ctx.lineTo(laneX + laneWidth, H * 0.9);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // manhole
+    const mhX = laneX + laneWidth / 2;
+    const mhY = H * 0.55;
+    const mhG = ctx.createRadialGradient(mhX, mhY, 2, mhX, mhY, 22);
+    mhG.addColorStop(0, '#5A6270');
+    mhG.addColorStop(1, '#3A4152');
+    ctx.fillStyle = mhG;
+    ctx.beginPath();
+    ctx.arc(mhX, mhY, 22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.5)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    // bolt details
+    for (let bi = 0; bi < 6; bi++) {
+      const ang = bi * Math.PI / 3;
+      ctx.fillStyle = '#4A5165';
+      ctx.beginPath();
+      ctx.arc(mhX + Math.cos(ang) * 14, mhY + Math.sin(ang) * 14, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // multiplier text
+    if (li < road.mults.length) {
+      ctx.fillStyle = '#FFF';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('x' + road.mults[li].toFixed(2), mhX, mhY + 34);
+    }
+  }
+
+  // cars
+  road.cars.forEach(c => {
+    drawCar(c.x, c.y, c.dir, c.color, c.stopped);
+  });
+
+  // cones
+  road.cones.forEach(cn => {
+    if (cn.y < cn.targetY) return;
+    drawCone(cn.x, cn.y, true);
+  });
+
+  // cat
+  drawCat(road.catX, H * 0.55);
+
+  // HUD
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
+  ctx.fillRect(8, 8, W - 16, 24);
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('Полоса ' + (road.catLane + 1), 16, 20);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#10B981';
+  ctx.fillText('x' + road.totalMult.toFixed(2), W - 16, 20);
+
+  // result overlay
+  if (road.phase === 'lost' || road.phase === 'won') {
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = road.phase === 'won' ? '#10B981' : '#EF4444';
+    ctx.font = 'bold 22px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(road.resultMsg, W / 2, H / 2);
+  }
+}
+
+function drawCar(x, y, dir, color, stopped) {
+  ctx.save();
+  ctx.translate(x, y);
+  if (dir < 0) ctx.rotate(Math.PI);
+
+  // shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.beginPath();
+  ctx.ellipse(0, 4, 34, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // body
+  const g = ctx.createLinearGradient(0, -14, 0, 14);
+  g.addColorStop(0, color);
+  g.addColorStop(1, shadeColor(color, -40));
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(-34, -6);
+  ctx.quadraticCurveTo(-34, -14, -22, -14);
+  ctx.lineTo(20, -14);
+  ctx.quadraticCurveTo(34, -14, 34, -6);
+  ctx.quadraticCurveTo(34, 6, 20, 6);
+  ctx.lineTo(-22, 6);
+  ctx.quadraticCurveTo(-34, 6, -34, -6);
+  ctx.closePath();
+  ctx.fill();
+
+  // windows
+  ctx.fillStyle = 'rgba(150,200,255,0.85)';
+  ctx.beginPath();
+  ctx.moveTo(-14, -11);
+  ctx.lineTo(-4, -11);
+  ctx.lineTo(-6, -3);
+  ctx.lineTo(-16, -3);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(0, -11);
+  ctx.lineTo(14, -11);
+  ctx.lineTo(16, -3);
+  ctx.lineTo(-2, -3);
+  ctx.closePath();
+  ctx.fill();
+
+  // headlights
+  ctx.fillStyle = '#FDE047';
+  ctx.shadowColor = '#FDE047';
+  ctx.shadowBlur = 8;
+  ctx.beginPath();
+  ctx.arc(30, -4, 3, 0, Math.PI * 2);
+  ctx.arc(30, 4, 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // spoiler
+  ctx.fillStyle = shadeColor(color, -30);
+  ctx.fillRect(-36, -16, 6, 4);
+
+  // wheels
+  ctx.fillStyle = '#111';
+  ctx.beginPath();
+  ctx.arc(-20, 6, 6, 0, Math.PI * 2);
+  ctx.arc(20, 6, 6, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (stopped) {
+    ctx.fillStyle = '#EF4444';
+    ctx.beginPath();
+    ctx.arc(-30, 4, 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+function shadeColor(hex, amt) {
+  const h = hex.replace('#', '');
+  const r = clamp(parseInt(h.substr(0, 2), 16) + amt, 0, 255);
+  const g = clamp(parseInt(h.substr(2, 2), 16) + amt, 0, 255);
+  const b = clamp(parseInt(h.substr(4, 2), 16) + amt, 0, 255);
+  return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+}
+
+function drawCone(x, y, fallen) {
+  ctx.save();
+  ctx.translate(x, y);
+  // shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath();
+  ctx.ellipse(0, 20, 18, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // body
+  ctx.fillStyle = '#F97316';
+  ctx.beginPath();
+  ctx.moveTo(-14, 18);
+  ctx.lineTo(-6, -18);
+  ctx.lineTo(6, -18);
+  ctx.lineTo(14, 18);
+  ctx.closePath();
+  ctx.fill();
+  // white stripes
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.moveTo(-10, 0);
+  ctx.lineTo(-8, -6);
+  ctx.lineTo(8, -6);
+  ctx.lineTo(10, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-12, 10);
+  ctx.lineTo(-11, 5);
+  ctx.lineTo(11, 5);
+  ctx.lineTo(12, 10);
+  ctx.closePath();
+  ctx.fill();
+  // base
+  ctx.fillStyle = '#1F2937';
+  ctx.fillRect(-16, 16, 32, 4);
+  ctx.restore();
+}
+
+function drawCat(x, y) {
+  ctx.save();
+  ctx.translate(x, y);
+  // shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.4)';
+  ctx.beginPath();
+  ctx.ellipse(0, 32, 22, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // hoodie body
+  const bg = ctx.createLinearGradient(0, -30, 0, 30);
+  bg.addColorStop(0, '#1F2937');
+  bg.addColorStop(1, '#0F172A');
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.moveTo(-16, 30);
+  ctx.lineTo(-14, -14);
+  ctx.quadraticCurveTo(0, -22, 14, -14);
+  ctx.lineTo(16, 30);
+  ctx.closePath();
+  ctx.fill();
+
+  // white logo on chest
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 8px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('CatPlay', 0, 6);
+
+  // head
+  ctx.fillStyle = '#0F172A';
+  ctx.beginPath();
+  ctx.arc(0, -26, 14, 0, Math.PI * 2);
+  ctx.fill();
+
+  // ears
+  ctx.beginPath();
+  ctx.moveTo(-10, -36);
+  ctx.lineTo(-14, -46);
+  ctx.lineTo(-5, -38);
+  ctx.closePath();
+  ctx.moveTo(10, -36);
+  ctx.lineTo(14, -46);
+  ctx.lineTo(5, -38);
+  ctx.closePath();
+  ctx.fill();
+
+  // eyes
+  ctx.fillStyle = '#FDE047';
+  ctx.beginPath();
+  ctx.arc(-5, -26, 2.5, 0, Math.PI * 2);
+  ctx.arc(5, -26, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+  // pupils
+  ctx.fillStyle = '#111';
+  ctx.beginPath();
+  ctx.arc(-5, -26, 1.2, 0, Math.PI * 2);
+  ctx.arc(5, -26, 1.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // nose
+  ctx.fillStyle = '#EF4444';
+  ctx.beginPath();
+  ctx.moveTo(0, -20);
+  ctx.lineTo(-2, -18);
+  ctx.lineTo(2, -18);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+}
+
+/* ============================================================
+   MAIN LOOP
+============================================================ */
+let lastFrameTime = 0;
+
+function gameLoop(now) {
+  const dt = lastFrameTime === 0 ? 0.016 : Math.min(0.05, (now - lastFrameTime) / 1000);
+  lastFrameTime = now;
+
+  if (W > 0 && H > 0) {
+    if (S.game === 'water') {
+      updateWater(dt);
+      drawWater();
+    } else if (S.game === 'rocket') {
+      updateRocket(dt);
+      drawRocket();
+    } else if (S.game === 'road') {
+      updateRoad(dt);
+      drawRoad();
+    }
+  }
+
+  requestAnimationFrame(gameLoop);
+}
+
+/* ============================================================
+   ACTION BUTTON
+============================================================ */
+$('actionBtn').addEventListener('click', () => {
+  if (S.game === 'water') {
+    if (water.phase === 'idle') startWater();
+    else if (water.phase === 'result') { water.phase = 'idle'; $('actionBtn').textContent = 'Запустить'; }
+  } else if (S.game === 'rocket') {
+    if (rocket.phase === 'idle' || rocket.phase === 'crashed' || rocket.phase === 'cashed') startRocket();
+    else if (rocket.phase === 'flying') rocketCashout();
+  } else if (S.game === 'road') {
+    if (road.phase === 'idle' || road.phase === 'lost' || road.phase === 'won') startRoad();
+    else if (road.phase === 'playing') {
+      if ($('actionBtn').classList.contains('cashout') && road.catLane >= 0) roadCashout();
+      else roadStep();
+    }
+  }
+});
+
+// canvas tap for water flap
+canvas.addEventListener('pointerdown', (e) => {
+  if (S.game === 'water' && water.phase === 'flight') {
+    waterTap();
+  }
+});
+canvas.addEventListener('touchstart', (e) => {
+  if (S.game === 'water' && water.phase === 'flight') {
+    e.preventDefault();
+    waterTap();
+  }
+}, { passive: false });
+
+/* ============================================================
+   CASES
+============================================================ */
+const CASE_DEFS = {
+  daily: { name: 'Кейс дня', cooldown: 5 * 60 * 1000, icon: 'box' },
+  space: { name: 'Космический кейс', cooldown: 15 * 60 * 1000, icon: 'star' },
+  cat: { name: 'Тайник кота', cooldown: 8 * 60 * 1000, icon: 'cat' }
+};
+
+function generateRewards() {
+  const rewards = [];
+  for (let i = 0; i < 40; i++) {
+    const r = Math.random();
+    let value;
+    if (r < 0.6) value = randInt(5, 15);
+    else if (r < 0.85) value = randInt(15, 25);
+    else if (r < 0.97) value = randInt(25, 100);
+    else value = randInt(250, 1000);
+    rewards.push(value);
+  }
+  return rewards;
+}
+
+function updateCasesUI() {
+  ['daily', 'space', 'cat'].forEach(k => {
+    const el = document.getElementById('timer-' + k);
+    const btn = document.querySelector('.case-card[data-case="' + k + '"] .case-btn');
+    const last = S.caseTimers[k] || 0;
+    const remain = Math.max(0, CASE_DEFS[k].cooldown - (Date.now() - last));
+    if (remain > 0) {
+      const m = Math.floor(remain / 60000);
+      const s = Math.floor((remain % 60000) / 1000);
+      el.textContent = 'Доступно через ' + m + ':' + String(s).padStart(2, '0');
+      btn.disabled = true;
+      btn.textContent = 'Ждите';
+    } else {
+      el.textContent = 'Готов к открытию';
+      btn.disabled = false;
+      btn.textContent = 'Открыть';
+    }
+  });
+}
+
+setInterval(updateCasesUI, 1000);
+
+document.querySelectorAll('[data-open]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const key = btn.dataset.open;
+    const last = S.caseTimers[key] || 0;
+    if (Date.now() - last < CASE_DEFS[key].cooldown) return;
+    S.caseTimers[key] = Date.now();
+    S.casesOpened++;
+    saveAll();
+    openCaseRoulette(key);
+    updateCasesUI();
+  });
+});
+
+function openCaseRoulette(key) {
+  const rewards = generateRewards();
+  // pick final reward from last pool (use generateRewards again to decide)
+  const r = Math.random();
+  let finalReward;
+  if (r < 0.6) finalReward = randInt(5, 15);
+  else if (r < 0.85) finalReward = randInt(15, 25);
+  else if (r < 0.97) finalReward = randInt(25, 100);
+  else finalReward = randInt(250, 1000);
+
+  // ensure a matching reward in position ~30
+  const targetIdx = 30;
+  rewards[targetIdx] = finalReward;
+
+  const wrap = $('rouletteWrap');
+  const strip = $('rouletteStrip');
+  const result = $('rouletteResult');
+  $('rouletteTitle').textContent = CASE_DEFS[key].name;
+  result.textContent = '';
+
+  strip.innerHTML = '';
+  strip.style.transition = 'none';
+  strip.style.transform = 'translateX(0)';
+
+  rewards.forEach(v => {
+    const d = document.createElement('div');
+    d.className = 'roulette-item';
+    d.innerHTML = v + ' <small>GEMS</small>';
+    if (v >= 250) d.style.background = 'linear-gradient(135deg, rgba(245,158,11,0.3), rgba(239,68,68,0.3))';
+    else if (v >= 100) d.style.background = 'rgba(139,92,246,0.15)';
+    else d.style.background = 'rgba(99,102,241,0.08)';
+    strip.appendChild(d);
+  });
+
+  wrap.classList.add('show');
+
+  // animate
+  const itemW = 100;
+  const viewportW = Math.min(420, window.innerWidth - 40);
+  const centerOffset = viewportW / 2 - itemW / 2;
+  const targetX = -(targetIdx * itemW - centerOffset) + rand(-20, 20);
+
+  requestAnimationFrame(() => {
+    strip.style.transition = 'transform 4.2s cubic-bezier(0.15, 0.9, 0.35, 1)';
+    strip.style.transform = 'translateX(' + targetX + 'px)';
+  });
+
+  setTimeout(() => {
+    result.textContent = 'Выпало: +' + finalReward + ' GEMS';
+    addGems(finalReward);
+    setTimeout(() => {
+      wrap.classList.remove('show');
+    }, 1200);
+  }, 4400);
+}
+
+/* ============================================================
+   EARNINGS
+============================================================ */
+function updateEarningsUI() {
+  const today = new Date().toDateString();
+  const loginDone = S.lastLogin === today;
+  $('task-login-progress').textContent = loginDone ? 'Забрано сегодня' : 'Забери награду';
+  $('claimLogin').disabled = loginDone;
+
+  const roundsDone = S.roundsPlayed >= 10;
+  $('task-rounds-progress').textContent = Math.min(S.roundsPlayed, 10) + ' / 10';
+  $('claimRounds').disabled = !roundsDone || S.claimRoundsDone;
+  if (S.claimRoundsDone) $('claimRounds').textContent = 'Получено';
+
+  const casesDone = S.casesOpened >= 3;
+  $('task-cases-progress').textContent = Math.min(S.casesOpened, 3) + ' / 3';
+  $('claimCases').disabled = !casesDone || S.claimCasesDone;
+  if (S.claimCasesDone) $('claimCases').textContent = 'Получено';
+}
+
+$('claimLogin').addEventListener('click', () => {
+  const today = new Date().toDateString();
+  if (S.lastLogin === today) return;
+  S.lastLogin = today;
+  addGems(25);
+  saveAll();
+  showToast('+25 GEMS');
+  updateEarningsUI();
+});
+
+$('claimRounds').addEventListener('click', () => {
+  if (S.roundsPlayed < 10 || S.claimRoundsDone) return;
+  S.claimRoundsDone = true;
+  addGems(50);
+  saveAll();
+  showToast('+50 GEMS');
+  updateEarningsUI();
+});
+
+$('claimCases').addEventListener('click', () => {
+  if (S.casesOpened < 3 || S.claimCasesDone) return;
+  S.claimCasesDone = true;
+  addGems(100);
+  saveAll();
+  showToast('+100 GEMS');
+  updateEarningsUI();
+});
+
+/* ============================================================
+   FAUCET
+============================================================ */
+$('faucetBtn').addEventListener('click', () => {
+  if (S.gems >= 100) { showToast('Доступно только при балансе менее 100'); return; }
+  if (Date.now() - S.lastFaucet < 3600000) { showToast('Бонус на кулдауне'); return; }
+  S.lastFaucet = Date.now();
+  addGems(50);
+  saveAll();
+  showToast('+50 GEMS');
+  updateBalanceUI();
+});
+
+/* ============================================================
+   ONLINE COUNTER
+============================================================ */
+let onlineCount = 1200 + Math.floor(Math.random() * 400);
+$('onlineCount').textContent = fmt(onlineCount);
+setInterval(() => {
+  onlineCount += Math.floor(Math.random() * 5) - 2;
+  if (onlineCount < 800) onlineCount = 800;
+  $('onlineCount').textContent = fmt(onlineCount);
+}, 4000);
+
+/* ============================================================
+   INIT
+============================================================ */
+function initApp() {
+  syncBetUI();
+  updateBalanceUI();
+  updateCasesUI();
+  updateEarningsUI();
+  resizeCanvas();
+  resetWater();
+  initStars();
+  resetRoad();
+  requestAnimationFrame(gameLoop);
+}
+
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    resizeCanvas();
+    initApp();
+  }, 50);
+});
+
+initApp();
+</script>
+</body>
+  </html>
